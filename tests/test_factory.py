@@ -25,5 +25,6 @@ class FactoryTests(unittest.TestCase):
                 "Karlowsky",
                 "Mesa Ceramics",
                 "Bonna",
+                "Fine Dining & Living",
             ],
         )

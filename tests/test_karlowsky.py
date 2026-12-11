@@ -167,6 +167,34 @@ amount: 260,62
         self.assertAlmostEqual(total, 260.62)
         self.assertAlmostEqual(parser.extracted_transport_cost, 12.65)
 
+    def test_piece_goods_have_no_size_in_the_code(self):
+        lines = """
+Invoice no.: 252728
+Date: 30.11.2026
+LS 34/01 black pcs. 11 13,66 150,26
+11
+HM 12/03 white 54/s 3 25,30 75,90
+3
+BBSS 1/01 black pcs. 2 6,95 13,90
+2
+BVS 3/05 anthracite pcs. 15 5,48 82,20
+15
+BBSS 3/05 anthracite pcs. 15 6,98 104,70
+15
+amount: 426,96
+""".strip().splitlines()
+        parser = KarlowskyInvoiceParser()
+        rows, total = parser.parse(lines)
+        codes = [row[1] for row in rows]
+        self.assertEqual(
+            codes,
+            ["KAR-LS34/1", "KAR-HM12/3/54/s", "KAR-BBSS1/1", "KAR-BVS3/5", "KAR-BBSS3/5"],
+        )
+        self.assertEqual(rows[0][2], 11)
+        self.assertEqual(rows[0][3], "LS 34 black")
+        self.assertAlmostEqual(sum(row[6] for row in rows), 426.96, places=2)
+        self.assertAlmostEqual(total, 426.96)
+
     def test_factory_detects_karlowsky(self):
         parser = InvoiceParserFactory().get_parser_for_text(
             "\n".join(SAMPLE_LINES)

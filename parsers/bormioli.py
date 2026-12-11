@@ -7,20 +7,29 @@ class BormioliLuigiInvoiceParser(InvoiceParserStrategy):
     keywords = ["bormioli luigi", "parma", "viale europa"]
     vendor_name = "Bormioli Luigi"
 
+    # Invoice codes that do not follow the general BL- rule.
+    CODE_OVERRIDES = {
+        "10000014430": "BL-A.10000014430",
+        "10000016364": "BL-A.13191",
+    }
+
     def __init__(self, config_path="bormioli_config.json"):
         self.config_path = config_path
         self.color_mappings = {}
         self.ean_color_exceptions = {}
+        self.code_overrides = {}
         self.extracted_transport_cost = 0.0
         self._load_config()
 
     def _load_config(self):
+        self.code_overrides = dict(self.CODE_OVERRIDES)
         if os.path.exists(self.config_path):
             try:
                 with open(self.config_path, "r", encoding="utf-8") as f:
                     config = json.load(f)
                     self.color_mappings = config.get("color_mappings", {})
                     self.ean_color_exceptions = config.get("ean_color_exceptions", {})
+                    self.code_overrides.update(config.get("code_overrides", {}))
             except Exception:
                 self._set_internal_fallbacks()
         else:
@@ -29,6 +38,7 @@ class BormioliLuigiInvoiceParser(InvoiceParserStrategy):
     def _set_internal_fallbacks(self):
         self.color_mappings = {"light blue": "LB", "lightblue": "LB", "cottoncandy": "CC", "cotton candy": "CC"}
         self.ean_color_exceptions = {"8004360091502": "LB", "8004360091519": "CC"}
+        self.code_overrides = dict(self.CODE_OVERRIDES)
 
     def parse(self, page_text_list: list[str]) -> tuple[list[list], float]:
         products_matrix = []
@@ -137,9 +147,15 @@ class BormioliLuigiInvoiceParser(InvoiceParserStrategy):
         pdf_total_amount = round(goods_net_total + shipping_cost, 4)
         return products_matrix, pdf_total_amount
 
-    @staticmethod
-    def _format_item_code(raw_code: str) -> str:
-        """All-digit supplier codes stay whole; lettered codes use BL-X.XXXXX."""
+    def _format_item_code(self, raw_code: str) -> str:
+        """All-digit supplier codes stay whole; lettered codes use BL-X.XXXXX.
+
+        code_overrides wins over both rules. Extra pairs can be added in
+        bormioli_config.json under "code_overrides".
+        """
+        override = self.code_overrides.get(raw_code)
+        if override:
+            return override
         if re.fullmatch(r"\d+", raw_code):
             return f"BL-{raw_code}"
         return f"BL-{raw_code[0]}.{raw_code[1:6]}"

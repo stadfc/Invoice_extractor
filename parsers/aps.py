@@ -1,8 +1,15 @@
+import re
+
 from parsers.base import InvoiceParserStrategy
 
 class APSInvoiceParser(InvoiceParserStrategy):
     keywords = ["assheuer", "sundern", "aps-germany"]
     vendor_name = "APS"
+
+    # amount, postage, freight, packaging, amount, final amount
+    _totals_re = re.compile(
+        r"^([\d.]+,\d{2})(?:\s+[\d.]+,\d{2}){4}\s+EUR\s+([\d.]+,\d{2})$"
+    )
 
     def parse(self, page_text_list: list[str]) -> tuple[list[list], float]:
         products_matrix = []
@@ -12,12 +19,17 @@ class APSInvoiceParser(InvoiceParserStrategy):
         for line in page_text_list:
             clean_line = line.strip()
 
+            totals = self._totals_re.match(clean_line)
+            if totals:
+                pdf_total_amount = self._amount(totals.group(2))
+                look_for_total = False
+                continue
+
             if look_for_total:
                 parts = clean_line.split(" ")
                 if parts:
                     try:
-                        raw_amount = parts[-1].replace(".", "").replace(",", ".")
-                        pdf_total_amount = float(raw_amount)
+                        pdf_total_amount = self._amount(parts[-1])
                     except ValueError:
                         pass
                 look_for_total = False
@@ -50,3 +62,7 @@ class APSInvoiceParser(InvoiceParserStrategy):
                 products_matrix.append(row_data)
 
         return products_matrix, pdf_total_amount
+
+    @staticmethod
+    def _amount(text: str) -> float:
+        return float(text.replace(".", "").replace(",", "."))

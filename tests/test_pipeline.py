@@ -81,6 +81,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_leone_without_transport_is_flagged(self):
         self.assertTrue(needs_manual_transport("Leone", 0.0))
+        self.assertTrue(needs_manual_transport("Fine Dining & Living", 0.0))
         self.assertFalse(needs_manual_transport("Leone", 12.5))
         self.assertFalse(needs_manual_transport("APS", 0.0))
 

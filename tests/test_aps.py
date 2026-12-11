@@ -27,6 +27,18 @@ class APSParserTests(unittest.TestCase):
         self.assertAlmostEqual(rows[1][5], 0.0)
         self.assertAlmostEqual(total, 113.15)
 
+    def test_final_amount_on_its_own_line_is_still_the_invoice_total(self):
+        lines = [
+            "4004133405387 40538 120 Pepper mill -ELEMENT- 27,00 50,00% 1.620,00",
+            "final amount",
+            "amount postage freight packaging amount",
+            "4.489,80 0,00 0,00 0,00 4.489,80 EUR 4.489,80",
+        ]
+        rows, total = APSInvoiceParser().parse(lines)
+        self.assertEqual(rows[0][1], "AP-40538")
+        self.assertAlmostEqual(rows[0][6], 1620.00)
+        self.assertAlmostEqual(total, 4489.80)
+
     def test_header_discount_spreads_sonderrabatt_into_unit_prices(self):
         df = pd.DataFrame(
             [

@@ -23,7 +23,9 @@ SOURCE_COLUMNS = [
     "Value",
 ]
 IMPORT_COLUMNS = ["Kod", "Ilość", "Cena jednostkowa"]
-VENDORS_REQUIRING_TRANSPORT = frozenset({"Leone", "Sola Swiss", "Mesa Ceramics", "Bonna"})
+VENDORS_REQUIRING_TRANSPORT = frozenset(
+    {"Leone", "Sola Swiss", "Mesa Ceramics", "Bonna", "Fine Dining & Living"}
+)
 # Country-wide anti-dumping duty on Chinese porcelain (CN 6911).
 # Commission Implementing Regulation (EU) 2026/274, in force from 7 February 2026.
 CHINA_PORCELAIN_ANTIDUMPING_RATE = 0.79

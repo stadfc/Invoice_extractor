@@ -255,13 +255,6 @@ class InvoiceParserApp:
         self.btn_codes.config(state=tk.NORMAL)
         self.btn_buffer.config(state=tk.NORMAL)
         self.update_status_with_validation()
-        if doc.transport_cost > 0.0 and not doc.transport_is_external:
-            self.lbl_status.config(
-                text=(
-                    f"Status: {doc.invoice_number or doc.vendor} | transport "
-                    f"{format_money(doc.transport_cost, self.current_currency)}"
-                )
-            )
 
     def edit_rates(self):
         from gui.rates_window import RatesWindow
@@ -552,6 +545,9 @@ class InvoiceParserApp:
             f"Dostawca: {self.current_vendor} | Suma w oknie: {money(sum_to_verify)} "
             f"| Oczekiwane: {money(expected_total)}"
         )
+
+        if self.transport_cost > 0.0 and not self.is_external_transport:
+            status_text += f" | transport na fakturze {money(self.transport_cost)}"
 
         if diff == 0.00:
             self.lbl_status.config(text=f"Status: OK (Zgodność kwot!) | {status_text}", foreground="green")

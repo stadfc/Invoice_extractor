@@ -8,6 +8,7 @@ from parsers.base import InvoiceParserStrategy
 
 LETTER_SIZE_RE = re.compile(r"^(?:[2-5]XL|XXXL|XXL|XL|XS|S|M|L)$", re.IGNORECASE)
 SLASH_SIZE_RE = re.compile(r"^(\d{2})/([sSlL])$")
+PIECE_RE = re.compile(r"^(?:pcs?\.?|pieces?|stk\.?|stueck|stück)$", re.IGNORECASE)
 SKU_RE = re.compile(r"^([A-Z]{1,8})\s+(\d+)/(\d+)\s+(.+)$")
 POS_HEADER_RE = re.compile(r"^\d+\s+[A-Z]{1,8}\s+\d+\s+")
 INVOICE_NO_RE = re.compile(r"Invoice no\.:\s*(\d+)", re.IGNORECASE)
@@ -87,7 +88,7 @@ class KarlowskyInvoiceParser(InvoiceParserStrategy):
             if pending is not None:
                 if self._absorb_matrix_line(pending, clean_line):
                     if pending.get("done"):
-                        doc.products.extend(self._rows_from_pending(pending, pending["qtys"]))
+                        doc.products.extend(self._finish_pending(pending))
                         pending = None
                     continue
                 doc.products.extend(self._finish_pending(pending))
@@ -123,7 +124,10 @@ class KarlowskyInvoiceParser(InvoiceParserStrategy):
             color_part = str(int(color_digits))
         else:
             color_part = color.lstrip("0") or color
-        return f"KAR-{article_compact}/{color_part}/{KarlowskyInvoiceParser._size_for_code(size)}"
+        code = f"KAR-{article_compact}/{color_part}"
+        if size and str(size).strip():
+            code = f"{code}/{KarlowskyInvoiceParser._size_for_code(size)}"
+        return code
 
     def _parse_sku_line(self, clean_line: str) -> dict | None:
         tokens = clean_line.split()
@@ -148,7 +152,11 @@ class KarlowskyInvoiceParser(InvoiceParserStrategy):
         size_tokens: list[str] = []
         while middle and self._is_size(middle[-1]):
             size_tokens.insert(0, self._size_for_code(middle.pop()))
-        if not size_tokens:
+        piece = False
+        if not size_tokens and middle and PIECE_RE.match(middle[-1]):
+            middle.pop()
+            piece = True
+        if not size_tokens and not piece:
             return None
         color_name = " ".join(middle).strip()
         return {
@@ -156,6 +164,7 @@ class KarlowskyInvoiceParser(InvoiceParserStrategy):
             "color": color,
             "color_name": color_name,
             "sizes": size_tokens,
+            "piece": piece,
             "total_qty": total_qty,
             "unit_price": unit_price,
             "line_total": line_total,
@@ -197,6 +206,9 @@ class KarlowskyInvoiceParser(InvoiceParserStrategy):
         return updated
 
     def _finish_pending(self, pending: dict) -> list[list]:
+        if pending.get("piece"):
+            qtys = pending.get("qtys") or [pending["total_qty"]]
+            return self._rows_from_pending({**pending, "sizes": [""]}, [qtys[0]])
         qtys = pending.get("qtys") or []
         if len(qtys) == len(pending["sizes"]):
             return self._rows_from_pending(pending, qtys)
@@ -205,6 +217,12 @@ class KarlowskyInvoiceParser(InvoiceParserStrategy):
     def _absorb_matrix_line(self, pending: dict, clean_line: str) -> bool:
         """Sizes can wrap under the price line. Quantities follow each size block."""
         nums = self._parse_qty_line(clean_line)
+        if pending.get("piece"):
+            if nums is not None and len(nums) == 1:
+                pending["qtys"] = nums
+                pending["done"] = True
+                return True
+            return False
         if nums is None:
             return False
         sizes: list[str] = pending["sizes"]

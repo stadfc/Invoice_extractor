@@ -24,6 +24,7 @@ VENDORS = {
     "Bormioli Luigi": ("BORMIOLI", "BL-"),
     "Churchill": ("Churchill", "CH-"),
     "Contacto": ("CONTACTO", "CO-"),
+    "Fine Dining & Living": ("F2D", "F2-"),
     "Karlowsky": ("KARLOWSKY", "KAR-"),
     "Leone": ("LEONE", "LE-"),
     "Mesa Ceramics": ("MESA EUROPA LDA", "KJ-"),

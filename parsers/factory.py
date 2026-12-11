@@ -9,6 +9,7 @@ from parsers.churchill import ChurchillInvoiceParser
 from parsers.karlowsky import KarlowskyInvoiceParser
 from parsers.mesa import MesaInvoiceParser
 from parsers.bonna import BonnaInvoiceParser
+from parsers.finedining import FineDiningInvoiceParser
 
 class InvoiceParserFactory:
     """Fabryka odpowiedzialna za automatyczny dobór odpowiedniego parsera."""
@@ -25,6 +26,7 @@ class InvoiceParserFactory:
             KarlowskyInvoiceParser(),
             MesaInvoiceParser(),
             BonnaInvoiceParser(),
+            FineDiningInvoiceParser(),
         ]
 
     def list_parsers(self) -> list[InvoiceParserStrategy]:
